@@ -2,12 +2,13 @@
 
 import subprocess
 
-from mcp.server.fastmcp import FastMCP, Image
-
 from .session import Session, demo, status
 
 
 def server(session):
+    # One-shot planner clients can import this module without starting the MCP stack.
+    from mcp.server.fastmcp import FastMCP, Image
+
     app = FastMCP("AI Little Helper", log_level="ERROR")
 
     @app.tool()

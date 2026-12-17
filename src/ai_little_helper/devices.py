@@ -95,8 +95,8 @@ class Android:
         self.serial = serial
         self.transport = android_transport(serial)
         self.identity = self.check_identity()
-        self.native = self.capture().size
-        self.units = self.native
+        # Learn the display size from the first requested frame, never a throwaway one.
+        self.native = self.units = None
 
     def check_identity(self):
         if self.transport != android_transport(self.serial):
@@ -116,7 +116,10 @@ class Android:
         return run(adb_path(), "-H", "127.0.0.1", "-P", "5037", "-t", self.transport, *args)
 
     def capture(self):
-        return Image.open(io.BytesIO(self.adb("exec-out", "screencap", "-p")), formats=["PNG"])
+        image = Image.open(io.BytesIO(self.adb("exec-out", "screencap", "-p")), formats=["PNG"])
+        if self.native is None:
+            self.native = self.units = image.size
+        return image
 
     def tap(self, x, y):
         self.adb("shell", "input", "tap", str(x), str(y))
@@ -224,14 +227,21 @@ def connect(platform, target):
 class Surface:
     def __init__(self, device):
         self.device = device
-        self.width, self.height = fit_size(*device.native, EDGE)
-        self.mapping = Mapping(self.width, self.height, 0, 0, *device.units)
         self.gate = SafetyGate(live=True)
+        self.mapping = None
+        if device.native is not None:
+            self._map_display()
+
+    def _map_display(self):
+        self.width, self.height = fit_size(*self.device.native, EDGE)
+        self.mapping = Mapping(self.width, self.height, 0, 0, *self.device.units)
 
     def capture(self):
         with self.device.capture() as img:
             if img.size != self.device.native:
                 raise RuntimeError("Display changed. Reconnect and inspect a fresh screenshot.")
+            if self.mapping is None:
+                self._map_display()
             return downscale(img, EDGE).convert("RGB")
 
     def point(self, x, y):
@@ -240,6 +250,8 @@ class Surface:
         )
 
     def parse(self, line):
+        if self.mapping is None:
+            raise RuntimeError("Inspect a fresh screenshot before acting.")
         if not 1 <= len(line) <= 180 or not line.isprintable():
             raise ValueError("One printable command per argument.")
         if re.fullmatch(r"scroll (up|down|left|right)", line):

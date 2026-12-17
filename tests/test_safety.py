@@ -1,6 +1,7 @@
 """Offline boundaries plus a real stdio handshake. No boot, host input or paid calls."""
 
 import asyncio
+import io
 import json
 import os
 import subprocess
@@ -52,6 +53,30 @@ class GuardTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(RuntimeError, "changed"):
                 devices.Android("emulator-5554")
+
+    def test_android_maps_first_frame_without_a_probe_or_reusing_stale_pixels(self):
+        def png(size, color):
+            out = io.BytesIO()
+            Image.new("RGB", size, color).save(out, "PNG")
+            return out.getvalue()
+
+        with (
+            patch.object(devices, "android_transport", return_value="7"),
+            patch.object(devices.Android, "check_identity", return_value="7/boot"),
+            patch.object(devices.Android, "adb") as adb,
+        ):
+            adb.side_effect = [png((800, 1600), "red"), png((800, 1600), "blue"), png((1600, 800), "red")]
+            surface = devices.Surface(devices.Android("emulator-5554"))
+            with self.assertRaisesRegex(RuntimeError, "screenshot"):
+                surface.parse("click 20 20")
+            adb.assert_not_called()
+            self.assertEqual(surface.capture().getpixel((0, 0)), (255, 0, 0))
+            adb.assert_called_once_with("exec-out", "screencap", "-p")
+            self.assertEqual(surface.point(256, 512), (400, 800))
+            self.assertEqual(surface.capture().getpixel((0, 0)), (0, 0, 255))
+            with self.assertRaisesRegex(RuntimeError, "Display changed"):
+                surface.capture()
+            self.assertEqual(adb.call_count, 3)
 
     def test_no_invalid_batch_partial_input(self):
         dev = Mock(native=(750, 1334), units=(375, 667))
