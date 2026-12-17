@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Interactive first run. Noninteractive installs can use ./setup directly.
+set -eu
+cd "$(dirname "$0")"
+echo "TapHarbor · test a virtual phone from your AI assistant"
+echo "This installs dependencies inside this folder and runs an offline cart test."
+echo "No device or API key is needed yet."
+if [[ "$(uname -s)" = Darwin && "$(uname -m)" = arm64 ]]; then
+  read -r -p "Include the iOS simulator helper? Requires full Xcode. [y/N] " ios
+  case "$ios" in
+    y|Y|yes|Yes) ./setup --ios ;;
+    *) ./setup ;;
+  esac
+else
+  ./setup
+fi
+echo
+echo "Connect an assistant now? This adds a user-wide MCP entry and skill for"
+echo "the client you select. Choose other to print settings without installing."
+read -r -p "Connect now? [y/N] " answer
+case "$answer" in
+  y|Y|yes|Yes) ./tap connect ;;
+  *) echo "Skipped. Run ./tap connect later." ;;
+esac
+echo
+echo "To test a real app, start your simulator or emulator and open the test build."
+echo "Pairing lets connected clients receive screenshots. Only use synthetic test data."
+read -r -p "Pair a running virtual device now? [y/N] " answer
+case "$answer" in
+  y|Y|yes|Yes) ./tap pair ;;
+  *) echo "Skipped. Run ./tap pair later." ;;
+esac
+echo "Ready. Try ./tap demo or ask a connected assistant to run tap_demo."
