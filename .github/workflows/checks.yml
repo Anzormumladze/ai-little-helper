@@ -30,3 +30,9 @@ jobs:
           .venv/bin/python -m pip check
       - name: Check the protocol and device boundaries
         run: ./scripts/test
+      - name: Exercise guided setup with a generic client and no device
+        run: |
+          printf 'y\n3\nn\n' | ./start > "$RUNNER_TEMP/wizard.log"
+          grep -F '"mcpServers"' "$RUNNER_TEMP/wizard.log"
+          grep -F 'Ready.' "$RUNNER_TEMP/wizard.log"
+          test ! -f .state/pair.json

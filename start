@@ -19,7 +19,17 @@ echo "Connect an assistant now? This adds a user-wide MCP entry and skill for"
 echo "the client you select. Choose other to print settings without installing."
 read -r -p "Connect now? [y/N] " answer
 case "$answer" in
-  y|Y|yes|Yes) ./tap connect ;;
+  y|Y|yes|Yes)
+    echo "  1. Codex"
+    echo "  2. Claude Code"
+    echo "  3. Other (print JSON)"
+    read -r -p "Choose an assistant by number [3] " client
+    case "$client" in
+      1) ./tap connect codex ;;
+      2) ./tap connect claude ;;
+      3|"") ./tap connect other ;;
+      *) echo "Unknown choice. No settings changed. Try ./tap connect." >&2; exit 2 ;;
+    esac ;;
   *) echo "Skipped. Run ./tap connect later." ;;
 esac
 echo
