@@ -1,0 +1,12 @@
+.venv/
+.tools/
+.state/
+.env*
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+*.png
+*.jpg
+*.log
+.DS_Store

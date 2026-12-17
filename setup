@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Run from a Git checkout. No elevated permissions or changes to shell startup files.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+case "${1:-}" in
+  ""|--ios) ;;
+  *) echo "Usage: ./setup [--ios]" >&2; exit 2 ;;
+esac
+unset PYTHONPATH PYTHONHOME
+echo "1/3  Checking the Freefall version"
+url=$(git config -f .gitmodules --get submodule.vendor/freefall.url)
+[[ "$url" = https://github.com/walidboulanouar/freefall.git ]] || { echo "Unexpected Freefall URL." >&2; exit 1; }
+[[ "$(git config --get submodule.vendor/freefall.url || echo "$url")" = "$url" ]] || { echo "Check the Freefall remote." >&2; exit 1; }
+if [[ -e vendor/freefall/.git && -n "$(git -C vendor/freefall status --porcelain --untracked-files=all)" ]]; then
+  echo "Freefall has local changes. Save them outside the dependency checkout first." >&2
+  exit 1
+fi
+git -c protocol.file.allow=never submodule update --init --checkout --depth 1 -- vendor/freefall
+expected=$(git ls-files -s vendor/freefall | awk '$1==160000 {print $2}')
+[[ "$(git -C vendor/freefall rev-parse HEAD)" = "$expected" ]] || exit 1
+echo "2/3  Preparing an isolated Python environment"
+if [[ ! -x .venv/bin/python ]]; then
+  if command -v uv >/dev/null; then
+    uv --no-config venv --python '>=3.12,<3.15' .venv
+  else
+    python3 -I -c 'import sys; assert (3,12)<=sys.version_info<(3,15)' 2>/dev/null ||
+      { echo "Install uv from https://docs.astral.sh/uv/getting-started/installation/ or Python 3.12–3.14, then rerun ./setup." >&2; exit 1; }
+    python3 -I -m venv .venv
+  fi
+fi
+# Use only the audited dependency list needed by the SDK and pixel adapter.
+awk '/^[^ ]/{keep = /^(annotated-types|anyio|attrs|certifi|cffi|click|cryptography|h11|httpcore|httpx|httpx-sse|idna|jsonschema|jsonschema-specifications|mcp|pillow|pycparser|pydantic|pydantic-core|pydantic-settings|pyjwt|python-dotenv|python-multipart|referencing|rpds-py|sse-starlette|starlette|typing-extensions|typing-inspection|uvicorn)==/} keep' vendor/freefall/scripts/brain-lock.txt > .venv/requirements.txt
+if command -v uv >/dev/null; then
+  uv --no-config pip install --python .venv/bin/python --require-hashes --only-binary :all: -r .venv/requirements.txt
+else
+  .venv/bin/python -I -m pip --isolated install --disable-pip-version-check --require-hashes --only-binary :all: -r .venv/requirements.txt
+fi
+if [[ "${1:-}" = --ios ]]; then bash scripts/ios.sh; fi
+echo "3/3  Testing the connection without a phone or key"
+./tap demo
+echo "Next, run ./tap connect and choose your assistant. Run ./tap pair when your test device is ready."

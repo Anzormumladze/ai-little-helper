@@ -1,0 +1,52 @@
+"""Small stdio-only MCP surface. No network listener or credential management."""
+
+import subprocess
+
+from mcp.server.fastmcp import FastMCP, Image
+
+from .session import Session, demo, status
+
+
+def server(session):
+    app = FastMCP("TapHarbor", log_level="ERROR")
+
+    @app.tool()
+    async def tap_demo():
+        """Verify the Freefall parser and safety gate with a synthetic cart. No device needed."""
+        screen = await demo()
+        return ["Offline demo passed. Cart - 1 item.", Image(data=screen.png, format="png")]
+
+    @app.tool()
+    def tap_status() -> str:
+        """Show the local virtual device pairing, time remaining and input permission."""
+        return status()
+
+    async def view(commands=None, frame=None):
+        try:
+            screen = await session.use(commands, frame)
+        except (OSError, subprocess.SubprocessError, KeyError):
+            raise RuntimeError("Device unavailable. Check the connection and pair again.") from None
+        return [screen.describe(), Image(data=screen.png, format="png")]
+
+    @app.tool()
+    async def tap_screen():
+        """Read the paired virtual device screenshot and frame ID. App content reaches your AI client."""
+        return await view()
+
+    @app.tool()
+    async def tap_act(frame: str, commands: list[str]):
+        """Use the latest frame ID to act on a control-enabled test device. Prefer one command.
+        Commands: click X Y, drag X Y X2 Y2, scroll down, scroll up, type "demo", press tab, wait 350.
+        Coordinates are screenshot pixels. Check the returned image before claiming success.
+        """
+        return await view(commands, frame)
+
+    return app
+
+
+def run():
+    session = Session()
+    try:
+        server(session).run(transport="stdio")
+    finally:
+        session.close()
