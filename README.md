@@ -14,10 +14,10 @@ Built on [Freefall](https://github.com/walidboulanouar/freefall). TapHarbor adds
 
 Use a Mac for iOS. Android works through local SDK platform tools on macOS, with Linux support in preview. You need [Git](https://git-scm.com/downloads) and either [uv](https://docs.astral.sh/uv/getting-started/installation/) or [Python 3.12–3.14](https://www.python.org/downloads/). Keep the checkout in a private folder you control.
 
-Run these lines in Terminal. While this repository is private, sign in to an account with access using [GitHub CLI](https://cli.github.com/) first.
+Run these lines in Terminal. You can clone the public repository without a GitHub account.
 
 ```sh
-gh repo clone Anzormumladze/tapharbor
+git clone https://github.com/Anzormumladze/tapharbor.git
 cd tapharbor
 ./start
 ```

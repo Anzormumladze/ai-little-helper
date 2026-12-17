@@ -62,7 +62,7 @@ This CLI command captures a fresh frame and sends it with your goal through Free
 
 | Symptom | Next step |
 | --- | --- |
-| GitHub reports repository not found | Check `gh auth status` and repository access |
+| GitHub reports repository not found | Copy the public HTTPS clone URL from the [installation guide](../README.md) |
 | Setup cannot create an environment | Install uv or Python 3.12–3.14 and rerun setup |
 | No devices listed | Check that the test device has finished booting. For iOS, use full Xcode and run `./setup --ios`. For Android, check that `ANDROID_HOME` points to your SDK containing platform-tools |
 | MCP tools missing | Restart the client. Run `codex mcp get tapharbor` or `claude mcp get tapharbor`. If the CLI is unavailable, use `./tap connect other` |
