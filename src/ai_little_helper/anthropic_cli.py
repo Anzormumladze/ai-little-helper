@@ -95,6 +95,8 @@ def read_response(raw):
 async def suggest(messages, image):
     binary = require_profile()
     payload = build_payload(MODEL, messages, [image], max_tokens=50)
+    # Reserve the short output budget for the action itself.
+    payload["thinking"] = {"type": "disabled"}
     payload.pop("stream")
     # ant expands strings beginning with @ as file references, even in JSON on stdin.
     goal = payload["messages"][-1]["content"][-1]

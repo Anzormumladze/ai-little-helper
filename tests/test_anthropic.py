@@ -139,6 +139,7 @@ class SuggestionTests(unittest.IsolatedAsyncioTestCase):
         body = json.loads(self.process.communicate.call_args.args[0])
         self.assertEqual(body["model"], "claude-haiku-5-5")
         self.assertEqual(body["max_tokens"], 50)
+        self.assertEqual(body.get("thinking"), {"type": "disabled"})
         self.assertNotIn("stream", body)
         image, text = body["messages"][0]["content"]
         self.assertEqual(text["text"], "Goal: " + goal)
