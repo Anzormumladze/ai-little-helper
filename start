@@ -1,43 +1,61 @@
 #!/usr/bin/env bash
-# Interactive first run. Noninteractive installs can use ./setup directly.
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-echo "TapHarbor · test a virtual phone from your AI assistant"
-echo "This installs dependencies inside this folder and runs an offline cart test."
-echo "No device or API key is needed yet."
-if [[ "$(uname -s)" = Darwin && "$(uname -m)" = arm64 ]]; then
-  read -r -p "Include the iOS simulator helper? Requires full Xcode. [y/N] " ios
-  case "$ios" in
-    y|Y|yes|Yes) ./setup --ios ;;
-    *) ./setup ;;
+unset AI_LITTLE_HELPER_OPENROUTER_KEY TAPHARBOR_OPENROUTER_KEY
+echo "AI Little Helper · background computer use with Freefall"
+echo "What would you like to try first?"
+echo "  1. Headless browser (may download Chromium, needs Node 20+ and npm)"
+echo "  2. iOS simulator (Apple silicon Mac with Xcode)"
+echo "  3. Android emulator (existing SDK platform tools)"
+echo "  4. One Mac window (preview, macOS 14+ with Swift 6)"
+echo "  5. Offline demo only"
+read -r -p "Choose a number [5] " mode
+case "$mode" in
+  1) ./setup --web ;;
+  2) ./setup --ios ;;
+  3|5|"") ./setup ;;
+  4) ./setup --mac ;;
+  *) echo "Unknown choice. No changes made." >&2; exit 2 ;;
+esac
+echo
+echo "Connect an assistant? This adds a user-wide MCP entry and skill."
+echo "  1. Codex"
+echo "  2. Claude Code"
+echo "  3. Other (print JSON)"
+echo "  4. Skip for now"
+read -r -p "Choose an assistant [4] " client
+case "$client" in
+  1) ./helper connect codex ;;
+  2) ./helper connect claude ;;
+  3) ./helper connect other ;;
+  4|"") echo "Run ./helper connect later." ;;
+  *) echo "Unknown choice. Try ./helper connect." >&2; exit 2 ;;
+esac
+echo "Ready. In a new chat ask your assistant to run tap_demo."
+case "$mode" in
+  5|"") exit 0 ;;
+esac
+echo "All connected clients using this checkout can see the chosen target for 30 minutes."
+echo "Use test data only. Run ./helper unpair to revoke access."
+read -r -p "Start a session now? [y/N] " now
+case "$now" in y|Y|yes|Yes) ;; *) exit 0 ;; esac
+if [[ "$mode" = 1 ]]; then
+  read -r -p "Website (full URL with https://) " url
+  read -r -p "Allow clicks and typing in this temporary browser? [y/N] " control
+  case "$control" in
+    y|Y|yes|Yes) exec ./helper web "$url" --control ;;
+    *) exec ./helper web "$url" ;;
+  esac
+elif [[ "$mode" = 4 ]]; then
+  echo "Screen Recording is needed for window images. Control also needs Accessibility."
+  echo "Use ./helper permissions if needed. This wizard does not change privacy settings."
+  ./helper windows
+  read -r -p "Window ID " id
+  read -r -p "Allow pressing supported controls in this window? [y/N] " control
+  case "$control" in
+    y|Y|yes|Yes) ./helper pair mac "$id" --control ;;
+    *) ./helper pair mac "$id" ;;
   esac
 else
-  ./setup
+  ./helper pair
 fi
-echo
-echo "Connect an assistant now? This adds a user-wide MCP entry and skill for"
-echo "the client you select. Choose other to print settings without installing."
-read -r -p "Connect now? [y/N] " answer
-case "$answer" in
-  y|Y|yes|Yes)
-    echo "  1. Codex"
-    echo "  2. Claude Code"
-    echo "  3. Other (print JSON)"
-    read -r -p "Choose an assistant by number [3] " client
-    case "$client" in
-      1) ./tap connect codex ;;
-      2) ./tap connect claude ;;
-      3|"") ./tap connect other ;;
-      *) echo "Unknown choice. No settings changed. Try ./tap connect." >&2; exit 2 ;;
-    esac ;;
-  *) echo "Skipped. Run ./tap connect later." ;;
-esac
-echo
-echo "To test a real app, start your simulator or emulator and open the test build."
-echo "Pairing lets connected clients receive screenshots. Only use synthetic test data."
-read -r -p "Pair a running virtual device now? [y/N] " answer
-case "$answer" in
-  y|Y|yes|Yes) ./tap pair ;;
-  *) echo "Skipped. Run ./tap pair later." ;;
-esac
-echo "Ready. Try ./tap demo or ask a connected assistant to run tap_demo."

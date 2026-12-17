@@ -1,4 +1,4 @@
-name: TapHarbor checks
+name: AI Little Helper checks
 on:
   push:
     branches: [main]
@@ -32,7 +32,22 @@ jobs:
         run: ./scripts/test
       - name: Exercise guided setup with a generic client and no device
         run: |
-          printf 'y\n3\nn\n' | ./start > "$RUNNER_TEMP/wizard.log"
+          printf '5\n3\n' | ./start > "$RUNNER_TEMP/wizard.log"
           grep -F '"mcpServers"' "$RUNNER_TEMP/wizard.log"
           grep -F 'Ready.' "$RUNNER_TEMP/wizard.log"
           test ! -f .state/pair.json
+
+  background:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Compile window preview without requesting permissions
+        run: ./setup --mac --web
+      - name: Exercise the headless browser over stdio MCP
+        run: .venv/bin/python -IB scripts/bench_web.py

@@ -1,101 +1,89 @@
-# TapHarbor
+# AI Little Helper
 
-Test an iOS simulator or Android emulator from Claude Code, Codex or another local assistant **without taking over your desktop**.
+Let **Codex, Claude Code or another MCP assistant** work in a fresh browser, a virtual phone or one Mac window while you keep using your computer.
 
-> “Use TapHarbor to check that tapping Add shows one item in the cart. Show what changed and stop before checkout.”
+> “Use AI Little Helper to search for a blue backpack on the paired site. Show me the first three results and stop before adding anything to the cart.”
 
-Keep typing, moving your mouse or working in another window while the test runs. TapHarbor captures **only the paired virtual device**. With your permission, it sends taps and text directly to the device through AXe or ADB. Your desktop cursor, keyboard focus and active window stay where you left them.
+You choose what the assistant can see. Sessions start read-only unless you enable control, expire after 30 minutes and can be stopped at any time. There is no global mouse or keyboard driver. Built on [Freefall](https://github.com/walidboulanouar/freefall).
 
-Built on [Freefall](https://github.com/walidboulanouar/freefall), with a local MCP server and a [portable skill](skills/tapharbor/SKILL.md). [Get started](#your-first-five-minutes).
+[Quick start](#quick-start) · [Speed tests](#how-fast-was-it) · [Commands](docs/commands.md) · [Security](SECURITY.md) · [Upgrading from TapHarbor](docs/commands.md#upgrading-from-tapharbor)
 
-## How fast was it?
+## Quick start
 
-Our **Freefall + Haiku 5.5 prototype** completed a three-tap cart test in **1.41 seconds on iOS** and **1.73 seconds on Android**. It used an OpenRouter API key with paid credits and planned all three taps in one model turn.
+### 1. Install
 
-| Test | Freefall + Haiku | Computer Use | Speedup | Time saved |
-| --- | ---: | ---: | ---: | ---: |
-| iPhone SE simulator · iOS 27 | 1.408 s | 3.763 s | **2.67×** | 62.6% |
-| Pixel 7 emulator · Android API 36 | 1.728 s | 3.656 s | **2.12×** | 52.7% |
-
-Each time is the median of three runs from the first screenshot to a verified one-item cart. Both methods ran in the background. Computer Use operated a hidden browser view of the same device. Most of the difference came **before the first tap**, when Haiku saved about two seconds on each platform.
-
-**The public MCP tools use your assistant to plan actions.** Performance depends on the model and how many turns it takes.
-
-In a separate [web experiment](docs/benchmarks.md#opening-a-known-url), opening a known URL took 1.530 s with the prototype and 3.486 s with Computer Use. TapHarbor currently supports mobile devices only.
-
-[How we measured it](docs/benchmarks.md) · [All 18 trial timings](docs/benchmark-times.csv)
-
-## Do I need an API key?
-
-| What you want to do | What you need |
-| --- | --- |
-| Try the offline demo or send commands yourself | No model or API key. TapHarbor runs the commands locally. |
-| Ask Claude Code, Codex or another assistant to test your app | A working assistant. It uses its own model access and usage limits. TapHarbor requires no additional key. |
-| Ask Haiku directly with [`./tap haiku --share`](docs/commands.md#optional-haiku-suggestion) | An OpenRouter API key and available credits. This sends one screenshot and your goal, then suggests one tap or drag for you to review. |
-
-Adding an OpenRouter key does **not** switch the MCP tools to Haiku or enable the prototype's automated three-tap flow.
-
-## Your first five minutes
-
-### 1. Get the project
-
-Use a Mac for iOS. Android works through local SDK platform tools on macOS, with Linux support in preview. You need [Git](https://git-scm.com/downloads) and either [uv](https://docs.astral.sh/uv/getting-started/installation/) or [Python 3.12–3.14](https://www.python.org/downloads/). Keep the checkout in a private folder you control.
-
-Run these lines in Terminal. You can clone the public repository without a GitHub account.
+On macOS or Linux, install Git and either [uv](https://docs.astral.sh/uv/getting-started/installation/) or Python 3.12–3.14. For the browser, install [Node.js 20+ with npm](https://nodejs.org/). Have your assistant's CLI installed if you want automatic registration.
 
 ```sh
-git clone https://github.com/Anzormumladze/tapharbor.git
-cd tapharbor
+git clone https://github.com/Anzormumladze/ai-little-helper.git
+cd ai-little-helper
 ./start
 ```
 
-Already have the checkout? Open its folder in Terminal and run `./start`. Use a Git clone because the installer reads the pinned Freefall revision from Git.
+Pick a target, then **Codex**, **Claude Code** or **Other**. The wizard installs the selected tools, tests the connection offline and offers to pair a target. Other prints configuration for a local [MCP client](docs/commands.md#connect-an-assistant). Leave the folder in place.
 
-### 2. Follow the prompts
-
-- Choose **yes** for the iOS helper if you have an Apple silicon Mac with full Xcode and want iOS support. Otherwise press Return. You can add iOS later with `./setup --ios`.
-- Wait for **PASS · Offline demo · 3 taps · Cart - 1 item**. This synthetic test runs inside TapHarbor. It needs no device, model account or paid API call.
-- Choose **yes** to connect an assistant. Pick Codex, Claude Code or Other. The first two use the installed CLI to register a local server and link a skill in your user profile. Other prints configuration for an MCP client. Leave the checkout in place.
-- Skip pairing until your test app is open. No permission is granted by skipping.
-
-### 3. Check the assistant
-
-Start a new chat in the connected assistant. Ask it to **“Run tap_demo and show me the result.”** Look for a picture with one item in the cart. If the tool is missing, see [connection help](docs/commands.md).
-
-### 4. Try your app
-
-Start your normal iOS simulator or Android emulator and open a disposable test build. Keep real personal data and payment methods off it. In the TapHarbor folder, run this command if you skipped pairing.
+Already know what you need? From the checkout, this one command installs browser support and registers both assistants. Omit the flag for any client you don't use.
 
 ```sh
-./tap pair
+./setup --web --codex --claude
 ```
 
-Select the device number. Start with **Read only**. Ask the assistant to **“Use TapHarbor to show the current screen. What can you verify?”** To test taps, run `./tap pair` again and choose **Control test device**. Try a reversible action such as switching tabs. The assistant should describe the resulting screen.
+### 2. Choose where it can work
 
-### 5. Disconnect the device
+If you already started a session in the wizard, skip to step 3. Otherwise pick one row. The commands below give **read-only** access. Use test data and check the [privacy boundaries](SECURITY.md) before sharing a screen.
 
-```sh
-./tap unpair
-```
+| Target | Setup once | Start a session |
+| --- | --- | --- |
+| Website | `./setup --web` | `./helper web https://example.com`. Keep that terminal open. |
+| iOS simulator | `./setup --ios` on an Apple silicon Mac with Xcode | Start your simulator and run `./helper pair`. |
+| Android emulator | `./setup` and your Android SDK platform tools | Start your emulator and run `./helper pair`. |
+| Mac window · preview | `./setup --mac` on macOS 14+ with Swift 6 | Run `./helper windows` and then `./helper pair mac ID` using the window number. |
 
-This revokes the pairing and removes the last CLI screenshot. Pairing expires automatically after 30 minutes. Shut down any devices you started when you finish.
+To allow input, add `--control` to the web or Mac command, or choose **Control test device** in the phone menu. The browser uses a temporary profile and stays on the chosen origin. Mac mode supports inspecting a window and pressing standard accessible buttons, checkboxes, tabs and similar controls. It needs macOS privacy permissions and may not work with custom interfaces.
+
+### 3. Ask your assistant
+
+Open a new chat after installation. Try **“Use AI Little Helper. Check the paired target, describe what you see and stop.”** If you skipped pairing, ask it to run `tap_demo` to test the connection.
+
+For a test site with control enabled, try **“Find the search box, type demo and verify what appeared. Don't submit.”**
+
+### 4. Stop
+
+Run `./helper unpair` from this folder. For the browser you can also press Ctrl+C in the terminal running the session. Unpairing clears the last CLI screenshot. It does not close a mobile app or Mac window.
+
+## How fast was it?
+
+**2.07× faster than Computer Use on a three-click browser task** when the assistant could send all three clicks together. The test started on a loaded local page, selected an item, added it to the cart and opened the cart. Each method completed six runs.
+
+| Workflow | Median time |
+| --- | ---: |
+| AI Little Helper · one batch over MCP | **150 ms** |
+| Computer Use · three clicks in one hidden-browser script | 309 ms |
+| AI Little Helper · three separate MCP actions | 385 ms |
+
+Both tools used prepared coordinates. These timings include screenshots and input, exclude startup and AI thinking time, and use different browser engines or configurations. **Separate calls were slower here.** Use a batch for predictable steps. Inspect each new screen when the next action depends on what appears.
+
+[Method and limitations](docs/benchmarks.md#browser-comparison) · [18 browser measurements](docs/browser-times.csv) · [Run the MCP benchmark](scripts/bench_web.py)
+
+### Earlier mobile prototype
+
+Our Freefall + Haiku 5.5 prototype planned three taps in one paid OpenRouter call. The figures below include model or chat time. The current assistant chooses its own actions, so its timing will vary.
+
+| Target | Prototype | Computer Use | Speedup |
+| --- | ---: | ---: | ---: |
+| iPhone SE simulator · iOS 27 | 1.408 s | 3.763 s | 2.67× |
+| Pixel 7 emulator · Android API 36 | 1.728 s | 3.656 s | 2.12× |
+
+[Earlier mobile and web experiments](docs/benchmarks.md#earlier-prototype) · [18 prototype measurements](docs/benchmark-times.csv)
+
+## Do I need an API key?
+
+- **Codex, Claude Code and other MCP clients** use their existing model access and usage limits. AI Little Helper needs no additional key. Screenshots reach your connected assistant.
+- **Offline demo and direct commands** run locally without a model.
+- **Optional Haiku suggestions** require an OpenRouter key and credits. `./helper haiku --share` sends one screenshot and your goal for a suggested action. You review it before doing anything. [How to use it](docs/commands.md#optional-haiku-suggestion).
 
 ## How it works
 
-| Component | Responsibility |
-| --- | --- |
-| Your assistant | Chooses what to test, reads the returned image and reports the outcome |
-| TapHarbor | Checks the pairing, screenshot ID and command limits. Routes input only to the selected virtual device |
-| [Freefall](https://github.com/walidboulanouar/freefall) | Parses commands, maps pixels and evaluates its safety rules |
-| AXe or ADB | Reads the simulator or emulator screen and applies permitted actions |
+The local MCP server exposes four tools. `tap_status` checks the target, `tap_screen` captures it, `tap_act` validates the frame and commands and returns a new image, and `tap_demo` tests an offline cart. A [portable skill](skills/ai-little-helper/SKILL.md) teaches the assistant to reuse results and batch up to five predictable actions on web and mobile.
 
-A screen may contain sensitive content. Your chosen assistant receives the screenshot and may process it remotely. The local MCP server has no network listener. An optional [Haiku suggestion](docs/commands.md#optional-haiku-suggestion) sends one frame and your goal to OpenRouter only when you explicitly choose that CLI feature.
-
-## Learn more
-
-- [Connect other assistants, use the CLI, update or uninstall](docs/commands.md)
-- [Security, privacy and limits](SECURITY.md)
-- [Contributing and Freefall updates](CONTRIBUTING.md)
-- [MIT license](LICENSE) · [Upstream credits](NOTICE.md)
-
-This first release targets virtual mobile testing. Physical phones, desktop input and browser automation are outside this adapter.
+Freefall supplies command parsing, coordinate mapping, safety checks and the optional model adapter. AI Little Helper adds target pairing and the browser, mobile and window integrations. [Upstream credits](NOTICE.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

@@ -1,4 +1,4 @@
-"""Virtual-device-only Freefall executor. Never imports a host input or capture backend."""
+"""Freefall validation, screenshot mapping and drivers for virtual mobile devices."""
 
 from __future__ import annotations
 
@@ -212,12 +212,16 @@ def connect(platform, target):
             device = IOS(target, stack)
         elif platform == "android":
             device = Android(target)
+        elif platform == "mac":
+            from .mac import MacWindow
+
+            device = MacWindow(target)
         else:
-            raise ValueError("Only ios and android are supported.")
-        yield Mobile(device)
+            raise ValueError("Unknown target.")
+        yield Surface(device)
 
 
-class Mobile:
+class Surface:
     def __init__(self, device):
         self.device = device
         self.width, self.height = fit_size(*device.native, EDGE)
@@ -252,13 +256,17 @@ class Mobile:
             "press",
         }:
             raise ValueError("Unsupported or out-of-bounds device command.")
+        if cmd.verb not in getattr(type(self.device), "verbs", {cmd.verb}):
+            raise ValueError("This target does not support that command.")
         a = cmd.args
+        if cmd.verb == "scroll" and max(abs(a["dx"]), abs(a["dy"])) > 4096:
+            raise ValueError("Scroll fewer pixels.")
         if cmd.verb == "click" and (a["button"], a["count"]) != ("left", 1):
             raise ValueError("Only single taps are supported.")
         if cmd.verb == "type" and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 @._+,-]{0,127}", a["text"]):
             raise ValueError("Use simple ASCII test text only.")
         if cmd.verb == "press":
-            keys = {"tab"}
+            keys = set(getattr(type(self.device), "keys", {"tab"}))
             if isinstance(self.device, Android):
                 keys.add("escape")
             if len(a["keys"]) != 1 or a["keys"][0] not in keys:
@@ -270,6 +278,8 @@ class Mobile:
     async def execute(self, lines, guard=lambda: None):
         if not 1 <= len(lines) <= 5:
             raise ValueError("Use one to five commands.")
+        if len(lines) > getattr(type(self.device), "limit", 5):
+            raise ValueError("Use one command for this target.")
         commands = [self.parse(line) for line in lines]
         for cmd in commands:
             if (await self.gate.check(cmd)).action != "allow":
@@ -283,7 +293,10 @@ class Mobile:
                 self.device.swipe(*self.point(a["x1"], a["y1"]), *self.point(a["x2"], a["y2"]))
             elif cmd.verb == "scroll":
                 x, y = a["x"], a["y"]
-                self.device.swipe(*self.point(x, y), *self.point(x - a["dx"], y - a["dy"]))
+                if hasattr(type(self.device), "scroll"):
+                    self.device.scroll(*self.point(x, y), a["dx"], a["dy"])
+                else:
+                    self.device.swipe(*self.point(x, y), *self.point(x - a["dx"], y - a["dy"]))
             elif cmd.verb == "type":
                 self.device.type_text(a["text"])
             elif cmd.verb == "press":

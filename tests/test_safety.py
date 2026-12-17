@@ -14,8 +14,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from PIL import Image
 
-from tapharbor import devices, haiku, session
-from tapharbor.integrations import connect_agent
+from ai_little_helper import devices, haiku, session
+from ai_little_helper.integrations import connect_agent
 
 
 class GuardTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class GuardTests(unittest.TestCase):
 
     def test_no_invalid_batch_partial_input(self):
         dev = Mock(native=(750, 1334), units=(375, 667))
-        mobile = devices.Mobile(dev)
+        mobile = devices.Surface(dev)
         for bad in [
             "open Safari",
             "press cmd+q",
@@ -81,7 +81,7 @@ class GuardTests(unittest.TestCase):
 
     def test_mapping(self):
         dev = Mock(native=(750, 1334), units=(375, 667))
-        m = devices.Mobile(dev)
+        m = devices.Surface(dev)
         asyncio.run(m.execute(["click 288 384", "scroll down", 'type "demo"', "press tab"]))
         dev.tap.assert_called_once_with(187, 250)
         dev.swipe.assert_called_once()
@@ -92,14 +92,16 @@ class GuardTests(unittest.TestCase):
         dev = Mock(native=(750, 1334), units=(375, 667))
         dev.capture.return_value = Image.new("RGB", (1334, 750))
         with self.assertRaises(RuntimeError):
-            devices.Mobile(dev).capture()
+            devices.Surface(dev).capture()
 
     def test_scrubs_tool_env(self):
         with patch.dict(
-            os.environ, {"TAPHARBOR_OPENROUTER_KEY": "test", "ADB_SERVER_SOCKET": "other", "GH_TOKEN": "test"}
+            os.environ,
+            {"AI_LITTLE_HELPER_OPENROUTER_KEY": "test", "ADB_SERVER_SOCKET": "other", "GH_TOKEN": "test"},
         ):
             self.assertFalse(
-                {"TAPHARBOR_OPENROUTER_KEY", "GH_TOKEN", "ADB_SERVER_SOCKET"} & devices.tool_env().keys()
+                {"AI_LITTLE_HELPER_OPENROUTER_KEY", "GH_TOKEN", "ADB_SERVER_SOCKET"}
+                & devices.tool_env().keys()
             )
 
     def test_keep_unrelated_skill(self):
@@ -108,7 +110,7 @@ class GuardTests(unittest.TestCase):
             patch.object(Path, "home", return_value=Path(temp)),
             patch("shutil.which", return_value="/bin/unknown"),
         ):
-            p = Path(temp) / ".agents/skills/tapharbor"
+            p = Path(temp) / ".agents/skills/ai-little-helper"
             p.mkdir(parents=True)
             with self.assertRaisesRegex(RuntimeError, "Existing skill"):
                 connect_agent("codex")
@@ -116,7 +118,7 @@ class GuardTests(unittest.TestCase):
 
     def test_sharing_requires_explicit_flag(self):
         result = subprocess.run(
-            [devices.ROOT / "tap", "haiku", "Select item"], capture_output=True, text=True, check=False
+            [devices.ROOT / "helper", "haiku", "Select item"], capture_output=True, text=True, check=False
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--share", result.stderr)
@@ -130,7 +132,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         self.device = session.Demo()
         self.device.identity = "virtual"
         self.enterContext(
-            patch.object(session, "connect", side_effect=lambda *_: nullcontext(devices.Mobile(self.device)))
+            patch.object(session, "connect", side_effect=lambda *_: nullcontext(devices.Surface(self.device)))
         )
         self.client = session.Session()
         self.addCleanup(self.client.close)
@@ -142,7 +144,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "Read-only"):
             await self.client.use(["click 210 200"], before.frame)
         session.unpair()
-        with self.assertRaisesRegex(RuntimeError, "No device"):
+        with self.assertRaisesRegex(RuntimeError, "No target"):
             await self.client.use()
         self.assertEqual(self.device.step, 0)
 
@@ -187,7 +189,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                         await haiku.propose(frame, "Test")
 
     async def test_live_stdio_demo(self):
-        params = StdioServerParameters(command=str(devices.ROOT / "tap"), args=["serve"])
+        params = StdioServerParameters(command=str(devices.ROOT / "helper"), args=["serve"])
         async with stdio_client(params) as (r, w), ClientSession(r, w) as client:
             await client.initialize()
             tools = {t.name for t in (await client.list_tools()).tools}

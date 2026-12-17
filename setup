@@ -3,10 +3,13 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
-case "${1:-}" in
-  ""|--ios) ;;
-  *) echo "Usage: ./setup [--ios]" >&2; exit 2 ;;
-esac
+for feature in "$@"; do
+  case "$feature" in
+    --ios|--mac|--web|--codex|--claude) ;;
+    *) echo "Usage: ./setup [--web] [--ios] [--mac] [--codex] [--claude]" >&2; exit 2 ;;
+  esac
+done
+unset AI_LITTLE_HELPER_OPENROUTER_KEY TAPHARBOR_OPENROUTER_KEY
 unset PYTHONPATH PYTHONHOME
 echo "1/3  Checking the Freefall version"
 url=$(git config -f .gitmodules --get submodule.vendor/freefall.url)
@@ -36,7 +39,22 @@ if command -v uv >/dev/null; then
 else
   .venv/bin/python -I -m pip --isolated install --disable-pip-version-check --require-hashes --only-binary :all: -r .venv/requirements.txt
 fi
-if [[ "${1:-}" = --ios ]]; then bash scripts/ios.sh; fi
+for feature in "$@"; do
+  case "$feature" in
+    --web) bash scripts/web.sh ;;
+    --mac) bash scripts/mac.sh ;;
+    --ios) bash scripts/ios.sh ;;
+  esac
+done
 echo "3/3  Testing the connection without a phone or key"
-./tap demo
-echo "Next, run ./tap connect and choose your assistant. Run ./tap pair when your test device is ready."
+./helper demo
+connected=false
+for feature in "$@"; do
+  case "$feature" in
+    --codex|--claude)
+      ./helper connect "${feature#--}"
+      connected=true ;;
+  esac
+done
+if [[ "$connected" = false ]]; then echo "Run ./helper connect to choose an assistant."; fi
+echo "Run ./helper --help to choose a target."

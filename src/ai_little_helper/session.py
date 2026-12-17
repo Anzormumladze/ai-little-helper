@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .devices import ROOT, Mobile, connect
+from .devices import ROOT, Surface, connect
 
 STATE = ROOT / ".state"
 TTL = 30 * 60
@@ -25,16 +25,16 @@ def prepare():
         raise RuntimeError("Expected a private .state directory owned by the current user.")
 
 
-def read():
+def read(*, allow_expired=False):
     path = STATE / "pair.json"
     if not path.exists():
-        raise RuntimeError("No device paired. Run ./tap pair in the checkout.")
+        raise RuntimeError("No target paired. Use ./helper web, or ./helper pair for a phone or Mac window.")
     prepare()
     if path.is_symlink() or path.stat().st_mode & 0o077:
-        raise RuntimeError("Unsafe pairing file. Run ./tap unpair.")
+        raise RuntimeError("Unsafe pairing file. Run ./helper unpair.")
     data = json.loads(path.read_text())
-    if not 0 < data["expires"] - time.time() <= TTL:
-        raise RuntimeError("Session expired. Pair the device again.")
+    if not allow_expired and not 0 < data["expires"] - time.time() <= TTL:
+        raise RuntimeError("Session expired. Pair the target again.")
     return data
 
 
@@ -58,15 +58,22 @@ def pair(platform, target, control):
             expires=time.time() + TTL,
             nonce=secrets.token_hex(16),
         )
+    save_pair(data)
+    return status()
+
+
+def save_pair(data):
+    prepare()
     with tempfile.NamedTemporaryFile("w", dir=STATE, delete=False) as out:
         json.dump(data, out)
     os.replace(out.name, STATE / "pair.json")
-    return status()
+    (STATE / "latest.png").unlink(missing_ok=True)
 
 
 def unpair():
     prepare()
     (STATE / "pair.json").unlink(missing_ok=True)
+    (STATE / "latest.png").unlink(missing_ok=True)
 
 
 @dataclass
@@ -84,8 +91,9 @@ def capture(mobile, nonce):
     im = mobile.capture()
     width, height = im.size
     # Hide common status bar and gesture regions. This cannot redact the app's own content.
-    im.paste("white", (0, 0, width, round(height * 0.045)))
-    im.paste("white", (0, round(height * 0.975), width, height))
+    if getattr(type(mobile.device), "mobile", True):
+        im.paste("white", (0, 0, width, round(height * 0.045)))
+        im.paste("white", (0, round(height * 0.975), width, height))
     out = io.BytesIO()
     im.save(out, format="PNG", compress_level=2)
     png = out.getvalue()
@@ -108,10 +116,15 @@ class Session:
     def attach(self, data):
         if self.nonce != data["nonce"]:
             self.close()
-            m = self.stack.enter_context(connect(data["platform"], data["target"]))
+            if data["platform"] == "web":
+                from .web import Browser
+
+                m = Surface(Browser(data))
+            else:
+                m = self.stack.enter_context(connect(data["platform"], data["target"]))
             if m.device.identity != data["identity"]:
                 self.close()
-                raise RuntimeError("Device connection changed. Pair it again.")
+                raise RuntimeError("Target changed. Pair it again.")
             self.mobile = m
             self.nonce = data["nonce"]
         return self.mobile
@@ -133,7 +146,7 @@ class Session:
                     if not frame or frame != capture(m, data["nonce"]).frame:
                         raise RuntimeError("Screen changed. Look again before acting.")
                     await m.execute(commands, guard)
-                    await asyncio.sleep(0.18)
+                    await asyncio.sleep(0.05 if data["platform"] == "web" else 0.18)
                 guard()
                 screen = capture(m, data["nonce"])
                 guard()
@@ -154,7 +167,7 @@ class Demo:
     def capture(self):
         im = Image.new("RGB", self.native, "#f2f6fc")
         draw = ImageDraw.Draw(im)
-        draw.text((30, 56), "TapHarbor", font=ImageFont.load_default(32), fill="#132c46")
+        draw.text((30, 56), "AI Little Helper", font=ImageFont.load_default(32), fill="#132c46")
         draw.text(
             (30, 108),
             ["Ready", "Selected", "Added", "Cart - 1 item"][self.step],
@@ -176,7 +189,7 @@ class Demo:
 
 async def demo():
     device = Demo()
-    m = Mobile(device)
+    m = Surface(device)
     await m.execute(["click 210 200", "click 210 310", "click 210 420"])
     if device.step != 3:
         raise RuntimeError("Demo failed. Check the pinned version of Freefall.")

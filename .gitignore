@@ -10,3 +10,5 @@ __pycache__/
 *.jpg
 *.log
 .DS_Store
+
+web/node_modules/

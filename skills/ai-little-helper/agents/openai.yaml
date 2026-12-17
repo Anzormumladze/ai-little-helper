@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Little Helper"
+  short_description: "Work in a paired browser, virtual phone or Mac window"
+  default_prompt: "Use $ai-little-helper to verify the requested flow in the paired target and report what changed."

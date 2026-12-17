@@ -1,4 +1,0 @@
-interface:
-  display_name: "TapHarbor"
-  short_description: "Test a paired iOS simulator or Android emulator"
-  default_prompt: "Use $tapharbor to inspect the paired virtual test device and check the flow."
