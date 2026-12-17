@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import devices, session
+from . import devices, haiku, session
 from .integrations import choose, connect_agent
 
 
@@ -60,15 +60,19 @@ async def use_target(args):
         elif args.command == "look":
             save(await connection.use())
         else:
+            provider = args.provider or haiku.selected()
             if not args.share:
                 raise ValueError(
-                    "Pass --share to send one target screenshot and goal to OpenRouter. Usage may cost money."
+                    f"Pass --share to send one screenshot and goal to {haiku.PROVIDERS[provider]}. Usage may cost money."
                 )
-            from .haiku import propose
+            print(
+                f"Sending one screenshot and goal to {haiku.PROVIDERS[provider]} for paid inference.",
+                flush=True,
+            )
 
             screen = await connection.use()
             save(screen)
-            line = await propose(screen, args.goal)
+            line = await haiku.propose(screen, args.goal, provider=provider)
             print("Suggestion only. Review the screen before sending input.")
             print(f"./helper do {screen.frame} '{line}'")
     finally:
@@ -104,15 +108,23 @@ def main():
     act = sub.add_parser("do", help="Act using a frame ID from look")
     act.add_argument("frame")
     act.add_argument("commands", nargs="+")
-    plan = sub.add_parser("haiku", help="Optional paid OpenRouter next-step suggestion")
+    provider = sub.add_parser("provider", help="Show or select the optional Haiku provider for this checkout")
+    provider.add_argument("name", choices=haiku.PROVIDERS, nargs="?")
+    provider.add_argument("--login", action="store_true", help="Start Anthropic CLI sign-in in your browser")
+    plan = sub.add_parser("haiku", help="Optional paid Haiku next-step suggestion")
+    plan.add_argument("--provider", choices=haiku.PROVIDERS, help="Override the saved provider once")
     plan.add_argument("goal")
-    plan.add_argument("--share", action="store_true", help="Send this screenshot and goal to OpenRouter")
+    plan.add_argument(
+        "--share", action="store_true", help="Send this screenshot and goal to the selected provider"
+    )
     args = parser.parse_args()
     if args.command != "haiku":
         os.environ.pop("AI_LITTLE_HELPER_OPENROUTER_KEY", None)
         os.environ.pop("TAPHARBOR_OPENROUTER_KEY", None)
     try:
         match args.command:
+            case "provider":
+                haiku.configure(args.name, args.login)
             case "demo":
                 asyncio.run(session.demo())
                 print("PASS · Offline demo · 3 taps · Cart - 1 item. No device or API key used.")

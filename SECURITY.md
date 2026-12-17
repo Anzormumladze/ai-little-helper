@@ -21,7 +21,11 @@ Pair only a site, virtual phone or Mac window you are comfortable sharing with y
 
 MCP runs over stdio. Screenshots reach the connected client, which may retain or upload them. Only mobile status and gesture strips are masked. Assume all visible app, browser and window content can be shared. Never type credentials, verification codes, sensitive records or payment details. Typed text may appear in process arguments and logs. Local CLI screenshots replace `.state/latest.png`. Unpairing removes that file. Expiry alone may leave files on disk.
 
-The optional `haiku --share` CLI captures a fresh screenshot and sends it and your goal to OpenRouter. No other helper command requests hosted AI inference. There is no product telemetry. Dependencies, websites, apps and AI clients use their own network connections.
+The optional `haiku --share` CLI captures a fresh screenshot and sends it with your goal to your selected paid provider, Anthropic or OpenRouter. There is no automatic failover. No other helper command requests hosted AI inference.
+
+The provider file in `.state` stores only the provider name. The Anthropic integration uses the official `ant` CLI on your PATH. Trust that executable and its active profile. AI Little Helper never reads the OAuth token. It passes image data and the goal to `ant messages create` over stdin, fixes the API endpoint to `https://api.anthropic.com` and omits API key, proxy, custom header and endpoint overrides from the child environment. The original goal can still appear in your shell history. Switching providers or unpairing does not sign you out of `ant`.
+
+There is no product telemetry. Dependencies, websites, apps and AI clients use their own network connections.
 
 ## Installation and reporting
 

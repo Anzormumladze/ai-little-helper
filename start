@@ -9,11 +9,27 @@ echo "  2. iOS simulator (Apple silicon Mac with Xcode)"
 echo "  3. Android emulator (existing SDK platform tools)"
 echo "  4. One Mac window (preview, macOS 14+ with Swift 6)"
 echo "  5. Offline demo only"
+echo "  6. Use Claude Console sign-in for optional Haiku suggestions"
 read -r -p "Choose a number [5] " mode
 case "$mode" in
   1) ./setup --web ;;
   2) ./setup --ios ;;
   3|5|"") ./setup ;;
+  6)
+    ./setup
+    echo "This connects the ant CLI. No image is sent. Later suggestions use paid Anthropic API credits."
+    if ! command -v ant >/dev/null; then
+      echo "Install Anthropic's ant CLI first. On macOS run brew install anthropics/tap/ant"
+      echo "https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart"
+      exit 1
+    fi
+    read -r -p "Open a browser for a new sign-in? Press Return to reuse your ant profile. [y/N] " signin
+    case "$signin" in
+      y|Y|yes|Yes) ./helper provider anthropic --login ;;
+      *) ./helper provider anthropic ;;
+    esac
+    echo "All set. Use ./helper provider to check the selected provider."
+    exit 0 ;;
   4) ./setup --mac ;;
   *) echo "Unknown choice. No changes made." >&2; exit 2 ;;
 esac

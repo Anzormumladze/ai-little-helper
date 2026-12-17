@@ -20,7 +20,7 @@ cd ai-little-helper
 ./start
 ```
 
-Pick a target, then **Codex**, **Claude Code** or **Other**. The wizard installs the selected tools, tests the connection offline and offers to pair a target. Other prints configuration for a local [MCP client](docs/commands.md#connect-an-assistant). Leave the folder in place.
+For device or browser setup, pick a target, then **Codex**, **Claude Code** or **Other**. The wizard installs the selected tools, tests the connection offline and offers to pair a target. Other prints configuration for a local [MCP client](docs/commands.md#connect-an-assistant). Leave the folder in place.
 
 Already know what you need? From the checkout, this one command installs browser support and registers both assistants. Omit the flag for any client you don't use.
 
@@ -80,7 +80,13 @@ Our Freefall + Haiku 5.5 prototype planned three taps in one paid OpenRouter cal
 
 - **Codex, Claude Code and other MCP clients** use their existing model access and usage limits. AI Little Helper needs no additional key. Screenshots reach your connected assistant.
 - **Offline demo and direct commands** run locally without a model.
-- **Optional Haiku suggestions** require an OpenRouter key and credits. `./helper haiku --share` sends one screenshot and your goal for a suggested action. You review it before doing anything. [How to use it](docs/commands.md#optional-haiku-suggestion).
+- **Optional Haiku suggestions** can use your [Claude Console sign-in](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/authentication) or an OpenRouter key. Both use paid API credits. The helper only sends a screenshot and goal when you use `haiku --share`.
+
+### Already signed in with `ant`?
+
+Run `./helper provider anthropic` once in this checkout. AI Little Helper reuses your active profile without asking for a token. Check it with `./helper provider`. No screenshot is shared during setup.
+
+New to `ant`? Choose option 6 in `./start` or follow [the sign-in guide](docs/commands.md#optional-haiku-suggestion). To return to OpenRouter, run `./helper provider openrouter`.
 
 ## How it works
 

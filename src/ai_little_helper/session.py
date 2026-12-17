@@ -19,9 +19,10 @@ STATE = ROOT / ".state"
 TTL = 30 * 60
 
 
-def prepare():
-    STATE.mkdir(mode=0o700, exist_ok=True)
-    if STATE.is_symlink() or STATE.stat().st_uid != os.getuid() or STATE.stat().st_mode & 0o077:
+def prepare(directory=None):
+    directory = directory or STATE
+    directory.mkdir(mode=0o700, exist_ok=True)
+    if directory.is_symlink() or directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077:
         raise RuntimeError("Expected a private .state directory owned by the current user.")
 
 

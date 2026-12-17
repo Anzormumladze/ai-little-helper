@@ -66,14 +66,40 @@ On web and mobile, submit up to five simple, predictable commands together. All 
 
 ## Optional Haiku suggestion
 
+For direct [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) suggestions, choose a provider once per checkout. This setting is independent of MCP, Codex and Claude Code. Existing installations keep OpenRouter until you select Anthropic.
+
+### Sign in once with Anthropic
+
+Already signed in with the official `ant` CLI? Run just `./helper provider anthropic`. It checks the active profile without opening a browser or sending an image. It never asks you to paste an access token.
+
+For a first sign-in on macOS, run these lines in the checkout. Linux users can follow [Anthropic’s CLI quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) to install `ant`, then run the second command.
+
 ```sh
+brew install anthropics/tap/ant
+./helper provider anthropic --login
+```
+
+Complete sign-in in your browser and choose the intended Claude Console workspace. You can also sign in separately with `ant auth login` and select Anthropic afterward. Use `./helper provider` to check your selection. The helper checks for a configured profile locally. This does not verify the balance or test a paid request.
+
+The [Anthropic CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/authentication) manages credentials and refreshes. The helper uses the selected `ant` profile and excludes API key and bearer token environment variables from the subprocess. Changing the active profile can change the billed workspace. If needed, check `ant auth status` privately. To end that sign-in across tools, use `ant auth logout`. Switching the helper back to OpenRouter leaves the `ant` sign-in intact.
+
+### Request one suggestion
+
+With a paired target and a stable, non-sensitive screen, inspect the image first. Only run the last command when you approve sharing that target and the cost.
+
+```sh
+./helper provider
 ./helper look
 ./helper haiku --share "Which tap opens the demo cart?"
 ```
 
-Only use this on a stable target whose contents you consent to share. The second command captures a **fresh** image, sends it with your goal to `anthropic/claude-haiku-5.5` through OpenRouter and prints a suggested click or drag for review. This consumes credits. The target may reject the suggestion. For Mac windows only clicks on supported controls can be applied.
+The last command captures a **fresh** image and sends it with your goal to the selected provider. It prints one validated click or drag for review. No input runs automatically. The target may reject a suggestion. Mac windows support only a click on a supported control.
 
-Enter an [OpenRouter key](https://openrouter.ai/settings/keys) at the hidden prompt or supply `AI_LITTLE_HELPER_OPENROUTER_KEY` to that command only through a secret manager. Keep keys out of chat, shell arguments, files and MCP settings. This feature is separate from MCP.
+### Choose OpenRouter
+
+Run `./helper provider openrouter` to save that choice. Enter an [OpenRouter key](https://openrouter.ai/settings/keys) at the hidden prompt when you request a suggestion, or supply `AI_LITTLE_HELPER_OPENROUTER_KEY` to that command through a secret manager. Keep keys out of chat, arguments, files and MCP settings.
+
+For one request only, pass `--provider anthropic` or `--provider openrouter` to `./helper haiku --share`. There is no automatic fallback between providers.
 
 ## Upgrading from TapHarbor
 
