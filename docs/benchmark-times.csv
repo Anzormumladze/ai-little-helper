@@ -1,0 +1,19 @@
+platform,method,trial,before_first_action_ms,action_to_verified_ms,total_ms
+ios,Freefall + Haiku,1,1211,824,2035
+ios,Freefall + Haiku,2,953,455,1408
+ios,Freefall + Haiku,3,780,412,1192
+ios,Computer Use,1,2992.3,770.5,3762.8
+ios,Computer Use,2,3132.4,634.3,3766.7
+ios,Computer Use,3,2646.4,666.9,3313.3
+android,Freefall + Haiku,1,1512,768,2280
+android,Freefall + Haiku,2,987,739,1726
+android,Freefall + Haiku,3,961,767,1728
+android,Computer Use,1,3289.9,672.0,3961.9
+android,Computer Use,2,2978.4,677.9,3656.3
+android,Computer Use,3,2853.9,671.8,3525.7
+web,Freefall + Haiku,1,1802,500,2302
+web,Computer Use,1,5381,562,5943
+web,Computer Use,2,2591,492,3083
+web,Freefall + Haiku,2,1054,476,1530
+web,Freefall + Haiku,3,964,460,1424
+web,Computer Use,3,3023,463,3486

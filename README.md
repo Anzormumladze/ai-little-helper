@@ -1,12 +1,39 @@
 # TapHarbor
 
-Test an iOS simulator or Android emulator from Claude Code, Codex or another local assistant. Your desktop stays yours.
+Test an iOS simulator or Android emulator from Claude Code, Codex or another local assistant **without taking over your desktop**.
 
 > “Use TapHarbor to check that tapping Add shows one item in the cart. Show what changed and stop before checkout.”
 
-TapHarbor gives the assistant a screenshot of **one paired virtual device**. You choose whether it may tap, swipe and enter test data. It has no desktop input backend and never starts or stops a device.
+Keep typing, moving your mouse or working in another window while the test runs. TapHarbor captures **only the paired virtual device**. With your permission, it sends taps and text directly to the device through AXe or ADB. Your desktop cursor, keyboard focus and active window stay where you left them.
 
-Built on [Freefall](https://github.com/walidboulanouar/freefall). TapHarbor adds mobile drivers, a local MCP server and a [portable skill](skills/tapharbor/SKILL.md). Your existing assistant can drive it without a separate model key.
+Built on [Freefall](https://github.com/walidboulanouar/freefall), with a local MCP server and a [portable skill](skills/tapharbor/SKILL.md). [Get started](#your-first-five-minutes).
+
+## How fast was it?
+
+Our **Freefall + Haiku 5.5 prototype** completed a three-tap cart test in **1.41 seconds on iOS** and **1.73 seconds on Android**. It used an OpenRouter API key with paid credits and planned all three taps in one model turn.
+
+| Test | Freefall + Haiku | Computer Use | Speedup | Time saved |
+| --- | ---: | ---: | ---: | ---: |
+| iPhone SE simulator · iOS 27 | 1.408 s | 3.763 s | **2.67×** | 62.6% |
+| Pixel 7 emulator · Android API 36 | 1.728 s | 3.656 s | **2.12×** | 52.7% |
+
+Each time is the median of three runs from the first screenshot to a verified one-item cart. Both methods ran in the background. Computer Use operated a hidden browser view of the same device. Most of the difference came **before the first tap**, when Haiku saved about two seconds on each platform.
+
+**The public MCP tools use your assistant to plan actions.** Performance depends on the model and how many turns it takes.
+
+In a separate [web experiment](docs/benchmarks.md#opening-a-known-url), opening a known URL took 1.530 s with the prototype and 3.486 s with Computer Use. TapHarbor currently supports mobile devices only.
+
+[How we measured it](docs/benchmarks.md) · [All 18 trial timings](docs/benchmark-times.csv)
+
+## Do I need an API key?
+
+| What you want to do | What you need |
+| --- | --- |
+| Try the offline demo or send commands yourself | No model or API key. TapHarbor runs the commands locally. |
+| Ask Claude Code, Codex or another assistant to test your app | A working assistant. It uses its own model access and usage limits. TapHarbor requires no additional key. |
+| Ask Haiku directly with [`./tap haiku --share`](docs/commands.md#optional-haiku-suggestion) | An OpenRouter API key and available credits. This sends one screenshot and your goal, then suggests one tap or drag for you to review. |
+
+Adding an OpenRouter key does **not** switch the MCP tools to Haiku or enable the prototype's automated three-tap flow.
 
 ## Your first five minutes
 
